@@ -1,0 +1,322 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  SMO
+}
+
+enum InvoiceStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  BANK
+}
+
+enum StockMovementType {
+  OPENING
+  STOCK_IN
+  SALE
+  BONUS
+  CANCEL_RESTORE
+  ADJUSTMENT
+  CANCELLATION
+}
+
+enum SyncStatus {
+  WAITING
+  SYNCED
+  FAILED
+  FLAGGED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  CANCEL
+  ADJUST
+  LOGIN
+  EXPORT
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  designation  String   @default("SMO")
+  phone        String   @unique
+  passwordHash String
+  territory    String?
+  role         UserRole @default(SMO)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdInvoices Invoice[]      @relation("InvoiceCreator")
+  payments        Payment[]
+  stockMovements  StockMovement[]
+  auditLogs       AuditLog[]
+  syncLogs        SyncLog[]
+
+  @@index([role, isActive])
+  @@index([territory])
+  @@map("users")
+}
+
+model Medicine {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String
+  genericName       String?
+  packSize          String
+  strength          String?
+  tpPaisa           Int
+  vatPerUnitPaisa   Int      @default(0)
+  vatPercentBasisPoints Int  @default(0)
+  lowStockThreshold Int      @default(10)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  batches      Batch[]
+  invoiceItems InvoiceItem[]
+  stockMovements StockMovement[]
+
+  @@index([name])
+  @@index([isActive])
+  @@map("medicines")
+}
+
+model Batch {
+  id         String   @id @default(uuid()) @db.Uuid
+  medicineId String   @db.Uuid
+  batchNo    String
+  expiryDate DateTime
+  stockQty   Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  medicine       Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  invoiceItems   InvoiceItem[]
+  stockMovements StockMovement[]
+
+  @@unique([medicineId, batchNo])
+  @@index([expiryDate, stockQty])
+  @@index([medicineId, isActive])
+  @@map("batches")
+}
+
+model StockMovement {
+  id          String            @id @default(uuid()) @db.Uuid
+  batchId     String            @db.Uuid
+  medicineId  String            @db.Uuid
+  invoiceId   String?           @db.Uuid
+  createdById String?           @db.Uuid
+  type        StockMovementType
+  qtyChange   Int
+  balanceAfter Int
+  note        String?
+  createdAt   DateTime          @default(now())
+
+  batch     Batch     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  medicine  Medicine  @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  invoice   Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([batchId, createdAt])
+  @@index([medicineId, createdAt])
+  @@index([invoiceId])
+  @@map("stock_movements")
+}
+
+model Shop {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            String   @unique
+  name            String
+  address         String?
+  phone           String?
+  territory       String?
+  openingDuePaisa Int      @default(0)
+  currentDuePaisa Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  invoices  Invoice[]
+  payments  Payment[]
+
+  @@index([name])
+  @@index([territory])
+  @@index([currentDuePaisa])
+  @@map("shops")
+}
+
+model Invoice {
+  id                 String        @id @default(uuid()) @db.Uuid
+  invoiceNo          String        @unique
+  seqNumber          Int
+  clientSyncId       String        @unique
+  status             InvoiceStatus @default(ACTIVE)
+  cancelReason       String?
+  cancelledAt        DateTime?
+  createdAt          DateTime      @default(now())
+  createdById        String        @db.Uuid
+  shopId             String        @db.Uuid
+
+  shopCode           String
+  shopName           String
+  shopAddress        String?
+  shopPhone          String?
+  shopTerritory      String?
+
+  companyName        String
+  companyAddress     String?
+  companyPhone       String?
+  depotName          String?
+  smoName            String
+  smoDesignation     String
+  smoPhone           String?
+  territory          String?
+  paymentMethod      PaymentMethod
+  returnPolicy       String?
+  warrantyText       String?
+
+  tpTotalPaisa       Int
+  vatTotalPaisa      Int
+  subtotalPaisa      Int
+  discountBps        Int           @default(0)
+  discountPaisa      Int           @default(0)
+  netBeforeRoundPaisa Int
+  roundingDiffPaisa  Int
+  payablePaisa       Int
+  paidPaisa          Int
+  invoiceDuePaisa    Int
+  previousDuePaisa   Int
+  totalDuePaisa      Int
+
+  createdBy  User @relation("InvoiceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  shop       Shop @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  items      InvoiceItem[]
+  payments   Payment[]
+  stockMovements StockMovement[]
+  syncLogs   SyncLog[]
+
+  @@unique([createdById, seqNumber])
+  @@index([createdAt, status])
+  @@index([shopId, createdAt])
+  @@index([createdById, createdAt])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  invoiceId      String   @db.Uuid
+  medicineId     String   @db.Uuid
+  batchId        String   @db.Uuid
+  medicineName   String
+  packSize       String
+  batchNo        String
+  expiryDate     DateTime
+  qty            Int
+  bonusQty       Int      @default(0)
+  tpPaisa        Int
+  vatPerUnitPaisa Int     @default(0)
+  tpValuePaisa   Int
+  vatTotalPaisa  Int
+  lineTotalPaisa Int
+
+  invoice  Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  batch    Batch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@index([medicineId])
+  @@index([batchId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  shopId      String        @db.Uuid
+  invoiceId   String?       @db.Uuid
+  createdById String        @db.Uuid
+  clientSyncId String       @unique
+  amountPaisa Int
+  method      PaymentMethod
+  note        String?
+  isReversed  Boolean       @default(false)
+  reversedAt  DateTime?
+  paidAt      DateTime
+  createdAt   DateTime      @default(now())
+
+  shop      Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([shopId, paidAt])
+  @@index([invoiceId, paidAt])
+  @@index([createdById, paidAt])
+  @@map("payments")
+}
+
+model SyncLog {
+  id           String     @id @default(uuid()) @db.Uuid
+  deviceId     String
+  entityType   String
+  entityId     String
+  idempotencyKey String
+  status       SyncStatus
+  attemptCount Int        @default(0)
+  mismatchJson Json?
+  errorMessage String?
+  invoiceId    String?    @db.Uuid
+  createdById  String     @db.Uuid
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([idempotencyKey, deviceId])
+  @@index([status, updatedAt])
+  @@index([entityType, entityId])
+  @@map("sync_logs")
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String      @db.Uuid
+  action     AuditAction
+  entityType String
+  entityId   String
+  changesJson Json
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  jsonValue Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
