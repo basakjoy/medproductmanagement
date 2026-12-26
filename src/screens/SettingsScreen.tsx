@@ -72,7 +72,7 @@ export function SettingsScreen({ settings, onSettingsChanged }: SettingsScreenPr
         companyAddress: companyAddress.trim(),
         companyPhone: companyPhone.trim(),
         depotName: depotName.trim(),
-        srName: srName.trim() || 'Sales Representative',
+        srName: srName.trim() || 'SMO',
         srPhone: srPhone.trim(),
         returnPolicy: returnPolicy.trim(),
         invoicePrefix: invoicePrefix.trim() || `INV-${new Date().getFullYear()}-`,
@@ -331,12 +331,12 @@ export function SettingsScreen({ settings, onSettingsChanged }: SettingsScreenPr
         {pinMsg && <p className="text-xs font-medium text-teal-800">{pinMsg}</p>}
       </section>
 
-      {/* Company & SR Details */}
+      {/* Company & SMO Details */}
       <form
         onSubmit={(e) => void handleSaveDetails(e)}
         className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
       >
-        <h2 className="font-semibold text-slate-900">Company & SR Details</h2>
+        <h2 className="font-semibold text-slate-900">Company & SMO Details</h2>
 
         <label className={labelCls}>
           Company name
@@ -382,7 +382,7 @@ export function SettingsScreen({ settings, onSettingsChanged }: SettingsScreenPr
 
         <div className="grid grid-cols-2 gap-3">
           <label className={labelCls}>
-            SR name
+            SMO name
             <input
               type="text"
               value={srName}
@@ -392,7 +392,7 @@ export function SettingsScreen({ settings, onSettingsChanged }: SettingsScreenPr
             />
           </label>
           <label className={labelCls}>
-            SR phone
+            SMO phone
             <input
               type="tel"
               value={srPhone}

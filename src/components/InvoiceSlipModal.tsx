@@ -172,7 +172,7 @@ export function InvoiceSlipModal({
             <div className={isThermal ? '' : 'text-right'}>
               <p>{new Date(invoice.createdAt).toLocaleString('en-GB')}</p>
               <p>
-                <strong>SR:</strong> {invoice.srName}
+                <strong>SMO:</strong> {invoice.srName}
               </p>
               {invoice.srPhone && <p>Tel: {invoice.srPhone}</p>}
             </div>
@@ -280,7 +280,7 @@ export function InvoiceSlipModal({
           {/* Signatures */}
           <div className="mt-8 flex justify-between text-center text-[10px]">
             <div className="w-28 border-t border-black pt-1">Receiver Signature</div>
-            <div className="w-28 border-t border-black pt-1">SR Signature</div>
+            <div className="w-28 border-t border-black pt-1">SMO Signature</div>
           </div>
 
           {invoice.returnPolicy && (

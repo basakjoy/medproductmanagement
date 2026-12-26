@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = (): AppSettings => ({
   companyAddress: 'Dhaka, Bangladesh',
   companyPhone: '',
   depotName: 'Dhaka Depot',
-  srName: 'Sales Representative',
+  srName: 'SMO',
   srPhone: '',
   returnPolicy:
     'Goods once sold will not be taken back without prior approval. Please check batch & expiry before receiving.',

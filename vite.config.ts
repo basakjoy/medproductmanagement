@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'MedSlip SR Invoice',
+        name: 'MedSlip SMO Invoice',
         short_name: 'MedSlip',
-        description: 'Offline medicine invoice & dues app for sales representatives in Bangladesh',
+        description: 'Offline medicine invoice & dues app for SMOs in Bangladesh',
         theme_color: '#0f766e',
         background_color: '#f8fafc',
         display: 'standalone',

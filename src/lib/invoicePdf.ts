@@ -76,7 +76,7 @@ export function generateInvoicePdf(
     );
     y += 3.8;
     doc.text(
-      `SR: ${invoice.srName}${invoice.srPhone ? ` (${invoice.srPhone})` : ''}`,
+      `SMO: ${invoice.srName}${invoice.srPhone ? ` (${invoice.srPhone})` : ''}`,
       left,
       y
     );
@@ -158,7 +158,7 @@ export function generateInvoicePdf(
     doc.line(52, y, right, y);
     y += 3.2;
     doc.text('Receiver Sig.', 16, y, { align: 'center' });
-    doc.text('SR Signature', 64, y, { align: 'center' });
+    doc.text('SMO Signature', 64, y, { align: 'center' });
     y += 4.5;
 
     if (invoice.returnPolicy) {
@@ -231,7 +231,7 @@ export function generateInvoicePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.text(`Shop: ${invoice.shopName} (${invoice.shopCode})`, left, y);
-  doc.text(`SR: ${invoice.srName}${invoice.srPhone ? ` (${invoice.srPhone})` : ''}`, right, y, {
+  doc.text(`SMO: ${invoice.srName}${invoice.srPhone ? ` (${invoice.srPhone})` : ''}`, right, y, {
     align: 'right',
   });
   y += 5;
@@ -316,7 +316,7 @@ export function generateInvoicePdf(
   doc.line(right - 55, y, right, y);
   y += 4.5;
   doc.text('Receiver Signature', left + 27.5, y, { align: 'center' });
-  doc.text('SR Signature', right - 27.5, y, { align: 'center' });
+  doc.text('SMO Signature', right - 27.5, y, { align: 'center' });
 
   if (invoice.returnPolicy) {
     y += 10;

@@ -82,7 +82,7 @@ export interface Invoice {
   shopPhone: string;
   shopTerritory: string;
 
-  // Company & SR snapshot
+  // Company & SMO snapshot
   companyName: string;
   companyAddress: string;
   companyPhone: string;
@@ -152,7 +152,7 @@ export interface StockMovement {
 }
 
 export interface BackupPayload {
-  app: 'medslip-sr-invoice';
+  app: 'medslip-smo-invoice' | 'medslip-sr-invoice';
   schemaVersion: 1;
   exportedAt: string;
   data: {

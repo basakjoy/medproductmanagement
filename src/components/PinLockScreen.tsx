@@ -45,7 +45,7 @@ export function PinLockScreen({ pinHash, onUnlock }: PinLockScreenProps) {
           <Lock className="h-8 w-8 text-white" />
         </div>
         <h1 className="text-2xl font-bold">Enter PIN</h1>
-        <p className="mt-1 text-sm text-teal-100">MedSlip SR Invoice is locked</p>
+        <p className="mt-1 text-sm text-teal-100">MedSlip SMO Invoice is locked</p>
 
         <div className="mt-6 flex items-center justify-center gap-4" aria-label={`Entered ${pin.length} of 4 digits`}>
           {[0, 1, 2, 3].map((i) => (

@@ -66,7 +66,7 @@ export async function exportBackupPayload(database: MedSlipDatabase = db): Promi
     ]);
 
   return {
-    app: 'medslip-sr-invoice',
+    app: 'medslip-smo-invoice',
     schemaVersion: 1,
     exportedAt,
     data: {
@@ -94,7 +94,11 @@ export function validateAndParseBackup(rawJson: string): BackupPayload {
     throw new Error('Invalid backup file format.');
   }
   const obj = parsed as Partial<BackupPayload>;
-  if (obj.app !== 'medslip-sr-invoice' || obj.schemaVersion !== 1 || !obj.data) {
+  if (
+    (obj.app !== 'medslip-smo-invoice' && obj.app !== 'medslip-sr-invoice') ||
+    obj.schemaVersion !== 1 ||
+    !obj.data
+  ) {
     throw new Error('This file is not a valid MedSlip backup (v1).');
   }
 
