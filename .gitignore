@@ -3,3 +3,5 @@ dist/
 .env
 api/.env
 *.tsbuildinfo
+.neon
+.env.local
