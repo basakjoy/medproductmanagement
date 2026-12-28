@@ -65,8 +65,13 @@ export default function App() {
 
   if (!settings) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500">
-        Loading MedSlip...
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-600">
+        <img
+          src="/inter-agro-logo.jpg"
+          alt="Inter Agro BD Ltd."
+          className="h-24 w-24 object-contain"
+        />
+        <span>Loading Inter Agro Invoice...</span>
       </div>
     );
   }

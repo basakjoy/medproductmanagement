@@ -9,12 +9,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
+      includeAssets: ['inter-agro-logo.jpg', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'MedSlip SMO Invoice',
-        short_name: 'MedSlip',
+        name: 'Inter Agro BD Ltd. Invoice',
+        short_name: 'Inter Agro',
         description: 'Offline medicine invoice & dues app for SMOs in Bangladesh',
-        theme_color: '#0f766e',
+        theme_color: '#1f4e79',
         background_color: '#f8fafc',
         display: 'standalone',
         orientation: 'portrait',

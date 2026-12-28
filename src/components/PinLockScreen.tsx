@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, Delete } from 'lucide-react';
+import { Delete } from 'lucide-react';
 import { verifyPin } from '../lib/storageSafety';
 
 interface PinLockScreenProps {
@@ -41,8 +41,12 @@ export function PinLockScreen({ pinHash, onUnlock }: PinLockScreenProps) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-teal-800 px-6 py-8 text-white">
       <div className="w-full max-w-xs text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
-          <Lock className="h-8 w-8 text-white" />
+        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-2">
+          <img
+            src="/inter-agro-logo.jpg"
+            alt="Inter Agro BD Ltd."
+            className="h-full w-full object-contain"
+          />
         </div>
         <h1 className="text-2xl font-bold">Enter PIN</h1>
         <p className="mt-1 text-sm text-teal-100">MedSlip SMO Invoice is locked</p>
