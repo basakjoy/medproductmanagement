@@ -7,6 +7,8 @@
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
+    "preprisma:generate": "node scripts/check-database-url.js",
+    "preprisma:deploy": "node scripts/check-database-url.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",

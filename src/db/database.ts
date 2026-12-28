@@ -12,7 +12,7 @@ import type {
 
 export const DEFAULT_SETTINGS = (): AppSettings => ({
   id: 1,
-  companyName: 'Your Medicine Company Ltd.',
+  companyName: 'INTER AGRO BD LTD.',
   companyAddress: 'Dhaka, Bangladesh',
   companyPhone: '',
   depotName: 'Dhaka Depot',

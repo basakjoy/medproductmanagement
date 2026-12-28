@@ -68,7 +68,7 @@ export function SettingsScreen({ settings, onSettingsChanged }: SettingsScreenPr
 
     try {
       await addOrUpdateSettings({
-        companyName: companyName.trim() || 'Your Medicine Company Ltd.',
+        companyName: companyName.trim() || 'INTER AGRO BD LTD.',
         companyAddress: companyAddress.trim(),
         companyPhone: companyPhone.trim(),
         depotName: depotName.trim(),

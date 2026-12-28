@@ -6,11 +6,27 @@ function formatMoneyPlain(paisa: number, decimals = true): string {
   return formatBdt(paisa, { showSymbol: false, decimals });
 }
 
-export function generateInvoicePdf(
+async function loadInterAgroLogo(): Promise<string | null> {
+  try {
+    const response = await fetch('/inter-agro-logo.jpg');
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function generateInvoicePdf(
   invoice: Invoice,
   items: InvoiceItem[],
   format: PrintFormat
-): jsPDF {
+): Promise<jsPDF> {
   if (format === '80mm') {
     const estimatedHeight = Math.max(175, 118 + items.length * 14);
     const doc = new jsPDF({
@@ -182,26 +198,34 @@ export function generateInvoicePdf(
   const mid = 105;
   let y = 16;
 
+  const logo = await loadInterAgroLogo();
+  if (logo) {
+    doc.addImage(logo, 'JPEG', left, y - 8, 24, 24);
+  }
+
+  doc.setTextColor(31, 78, 121);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text(invoice.companyName, mid, y, { align: 'center' });
-  y += 6;
+  doc.text(invoice.companyName, left + 28, y);
+
+  doc.setTextColor(0, 128, 96);
+  doc.setFontSize(18);
+  doc.text('INVOICE', right, y, { align: 'right' });
+  doc.setTextColor(0, 0, 0);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9);
   if (invoice.companyAddress) {
-    doc.text(invoice.companyAddress, mid, y, { align: 'center' });
-    y += 4.8;
+    doc.text(invoice.companyAddress, left + 28, y + 5);
   }
   doc.text(
     `Depot: ${invoice.depotName || '-'}${invoice.companyPhone ? `  |  Phone: ${invoice.companyPhone}` : ''}`,
-    mid,
-    y,
-    { align: 'center' }
+    left + 28,
+    y + 9.5
   );
-  y += 7;
+  y += 23;
 
-  doc.setDrawColor(15, 118, 110);
+  doc.setDrawColor(31, 78, 121);
   doc.setLineWidth(0.5);
   doc.line(left, y, right, y);
   y += 7;
@@ -220,31 +244,45 @@ export function generateInvoicePdf(
     y += 7;
   }
 
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`Invoice No: ${invoice.invoiceNo}`, left, y);
-  doc.text(`Date: ${new Date(invoice.createdAt).toLocaleString('en-GB')}`, right, y, {
-    align: 'right',
-  });
-  y += 6;
+  const gridTop = y;
+  const colGap = 91;
+  const rowH = 8;
+  doc.setDrawColor(170, 178, 188);
+  doc.setLineWidth(0.25);
+  doc.rect(left, gridTop, right - left, rowH * 4);
+  doc.line(left + colGap, gridTop, left + colGap, gridTop + rowH * 4);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.text(`Shop: ${invoice.shopName} (${invoice.shopCode})`, left, y);
-  doc.text(`SMO: ${invoice.srName}${invoice.srPhone ? ` (${invoice.srPhone})` : ''}`, right, y, {
-    align: 'right',
-  });
-  y += 5;
-  doc.text(`Address: ${invoice.shopAddress || '-'}`, left, y);
-  doc.text(`Territory: ${invoice.shopTerritory || '-'}`, right, y, { align: 'right' });
-  y += 5;
-  doc.text(`Phone: ${invoice.shopPhone || '-'}`, left, y);
-  y += 7;
+  const addInfoRow = (
+    x: number,
+    row: number,
+    label: string,
+    value: string,
+    lastRow = false
+  ) => {
+    const rowY = gridTop + row * rowH;
+    if (!lastRow) doc.line(x, rowY + rowH, x + colGap, rowY + rowH);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text(label, x + 2, rowY + 5.2);
+    doc.setFont('helvetica', 'normal');
+    doc.text(value, x + 38, rowY + 5.2, { maxWidth: colGap - 40 });
+  };
+
+  addInfoRow(left, 0, 'Customer ID', invoice.shopCode);
+  addInfoRow(left, 1, 'Customer Name', invoice.shopName.toUpperCase());
+  addInfoRow(left, 2, 'Address', invoice.shopAddress || '-');
+  addInfoRow(left, 3, 'Mobile No.', invoice.shopPhone || '-', true);
+  addInfoRow(left + colGap, 0, 'Invoice No.', invoice.invoiceNo);
+  addInfoRow(left + colGap, 1, 'Date', new Date(invoice.createdAt).toLocaleDateString('en-GB').replaceAll('/', '-'));
+  addInfoRow(left + colGap, 2, 'SMO Name', invoice.srName.toUpperCase());
+  addInfoRow(left + colGap, 3, 'Pay on Delivery', 'CREDIT', true);
+  y = gridTop + rowH * 4 + 7;
 
   // Table header
-  doc.setFillColor(241, 245, 249);
+  doc.setFillColor(31, 78, 121);
   doc.rect(left, y - 4, right - left, 8, 'F');
   doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(9);
   doc.text('Medicine', left + 2, y + 1);
   doc.text('Batch', 80, y + 1);
@@ -253,6 +291,7 @@ export function generateInvoicePdf(
   doc.text('TP', 142, y + 1, { align: 'right' });
   doc.text('VAT/u', 165, y + 1, { align: 'right' });
   doc.text('Total', right - 2, y + 1, { align: 'right' });
+  doc.setTextColor(0, 0, 0);
   y += 8;
 
   doc.setFont('helvetica', 'normal');
@@ -303,28 +342,41 @@ export function generateInvoicePdf(
   addA4Row('Total Due (BDT)', formatMoneyPlain(invoice.totalDuePaisa), true);
 
   y += 2;
-  doc.setFont('helvetica', 'italic');
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(left, y - 4, right - left, 10, 1, 1, 'F');
+  doc.setDrawColor(22, 163, 74);
+  doc.setLineWidth(1.2);
+  doc.line(left, y - 4, left, y + 6);
+  doc.setTextColor(0, 0, 0);
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.text(`Amount in words: ${amountInWordsBdt(invoice.payablePaisa)}`, left, y, {
+  doc.text(`In Words: ${amountInWordsBdt(invoice.payablePaisa)}`, left + 3, y + 2.5, {
     maxWidth: 180,
   });
 
-  y += 22;
+  y += 28;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.line(left, y, left + 55, y);
+  doc.line(mid - 27.5, y, mid + 27.5, y);
   doc.line(right - 55, y, right, y);
   y += 4.5;
   doc.text('Receiver Signature', left + 27.5, y, { align: 'center' });
+  doc.text('Prepared by', mid, y, { align: 'center' });
   doc.text('SMO Signature', right - 27.5, y, { align: 'center' });
 
   if (invoice.returnPolicy) {
-    y += 10;
-    doc.setFontSize(8.5);
+    y += 15;
+    doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
     doc.text(`Return policy: ${invoice.returnPolicy}`, left, y, { maxWidth: 182 });
     doc.setTextColor(0, 0, 0);
   }
+
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(invoice.companyName, left, 288);
+  doc.text('Page 1 of 1', right, 288, { align: 'right' });
 
   return doc;
 }
@@ -334,7 +386,7 @@ export async function shareOrDownloadInvoicePdf(
   items: InvoiceItem[],
   format: PrintFormat
 ): Promise<'shared' | 'downloaded'> {
-  const doc = generateInvoicePdf(invoice, items, format);
+  const doc = await generateInvoicePdf(invoice, items, format);
   const filename = `${invoice.invoiceNo}-${format}.pdf`;
   const blob = doc.output('blob');
   const file = new File([blob], filename, { type: 'application/pdf' });

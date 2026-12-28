@@ -138,15 +138,25 @@ export function InvoiceSlipModal({
           }`}
         >
           {/* Company Header */}
-          <div className="text-center border-b border-dashed border-black pb-2">
-            <h1 className={isThermal ? 'text-sm font-bold' : 'text-xl font-bold'}>
-              {invoice.companyName}
-            </h1>
-            {invoice.companyAddress && <p>{invoice.companyAddress}</p>}
-            <p>
-              Depot: {invoice.depotName || '-'}
-              {invoice.companyPhone ? ` · ${invoice.companyPhone}` : ''}
-            </p>
+          <div className={isThermal ? 'border-b border-dashed border-black pb-2 text-center' : 'flex items-center border-b-2 border-blue-700 pb-3'}>
+            {!isThermal && (
+              <img
+                src="/inter-agro-logo.jpg"
+                alt="Inter Agro BD Ltd. logo"
+                className="h-16 w-16 object-contain"
+              />
+            )}
+            <div className={isThermal ? 'text-center' : 'ml-3'}>
+              <h1 className={isThermal ? 'text-sm font-bold' : 'text-xl font-extrabold text-blue-800'}>
+                {invoice.companyName}
+              </h1>
+              {invoice.companyAddress && <p className={isThermal ? '' : 'text-xs text-slate-600'}>{invoice.companyAddress}</p>}
+              <p className={isThermal ? '' : 'text-xs text-slate-600'}>
+                Depot: {invoice.depotName || '-'}
+                {invoice.companyPhone ? ` · ${invoice.companyPhone}` : ''}
+              </p>
+            </div>
+            {!isThermal && <div className="ml-auto text-xl font-extrabold text-emerald-700">INVOICE</div>}
             {invoice.status === 'cancelled' && (
               <p className="mt-1 inline-block border-2 border-rose-700 px-2 py-0.5 text-xs font-bold uppercase text-rose-700">
                 Cancelled{invoice.cancelReason ? `: ${invoice.cancelReason}` : ''}
@@ -155,38 +165,43 @@ export function InvoiceSlipModal({
           </div>
 
           {/* Invoice & Shop Meta */}
-          <div className={`border-b border-dashed border-black py-2 ${isThermal ? 'space-y-0.5' : 'flex justify-between gap-4'}`}>
-            <div>
-              <p>
-                <strong>Invoice:</strong> {invoice.invoiceNo}
-              </p>
-              <p>
-                <strong>Shop:</strong> {invoice.shopName} ({invoice.shopCode})
-              </p>
-              {invoice.shopAddress && <p>{invoice.shopAddress}</p>}
-              <p>
-                Territory: {invoice.shopTerritory || '-'}
-                {invoice.shopPhone ? ` · ${invoice.shopPhone}` : ''}
-              </p>
-            </div>
-            <div className={isThermal ? '' : 'text-right'}>
-              <p>{new Date(invoice.createdAt).toLocaleString('en-GB')}</p>
-              <p>
-                <strong>SMO:</strong> {invoice.srName}
-              </p>
-              {invoice.srPhone && <p>Tel: {invoice.srPhone}</p>}
-            </div>
+          <div className={isThermal ? 'border-b border-dashed border-black py-2 space-y-0.5' : 'mt-3 grid grid-cols-2 border border-slate-300 text-[11px]'}>
+            {isThermal ? (
+              <>
+                <p><strong>Invoice:</strong> {invoice.invoiceNo}</p>
+                <p><strong>Shop:</strong> {invoice.shopName} ({invoice.shopCode})</p>
+                {invoice.shopAddress && <p>{invoice.shopAddress}</p>}
+                <p>Territory: {invoice.shopTerritory || '-'}{invoice.shopPhone ? ` · ${invoice.shopPhone}` : ''}</p>
+                <p>{new Date(invoice.createdAt).toLocaleString('en-GB')}</p>
+                <p><strong>SMO:</strong> {invoice.srName}{invoice.srPhone ? ` · ${invoice.srPhone}` : ''}</p>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-[110px_1fr] border-r border-slate-300">
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">Customer ID</div><div className="border-b border-slate-300 px-2 py-1.5">{invoice.shopCode}</div>
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">Customer Name</div><div className="border-b border-slate-300 px-2 py-1.5 uppercase">{invoice.shopName}</div>
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">Address</div><div className="border-b border-slate-300 px-2 py-1.5">{invoice.shopAddress || '-'}</div>
+                  <div className="border-b-0 px-2 py-1.5 font-bold">Mobile No.</div><div className="px-2 py-1.5">{invoice.shopPhone || '-'}</div>
+                </div>
+                <div className="grid grid-cols-[110px_1fr]">
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">Invoice No.</div><div className="border-b border-slate-300 px-2 py-1.5">{invoice.invoiceNo}</div>
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">Date</div><div className="border-b border-slate-300 px-2 py-1.5">{new Date(invoice.createdAt).toLocaleDateString('en-GB').replaceAll('/', '-')}</div>
+                  <div className="border-b border-slate-300 px-2 py-1.5 font-bold">SMO Name</div><div className="border-b border-slate-300 px-2 py-1.5 uppercase">{invoice.srName}</div>
+                  <div className="px-2 py-1.5 font-bold">Pay on Delivery</div><div className="px-2 py-1.5 uppercase">CREDIT</div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Items Table */}
-          <table className="mt-2 w-full border-collapse">
+          <table className={`mt-3 w-full border-collapse ${isThermal ? '' : 'border border-slate-300 text-[11px]'}`}>
             <thead>
-              <tr className="border-b border-black text-left">
-                <th className="py-1">Item / Batch</th>
-                <th className="py-1 text-right">Qty</th>
-                {!isThermal && <th className="py-1 text-right">TP</th>}
-                {!isThermal && <th className="py-1 text-right">VAT/u</th>}
-                <th className="py-1 text-right">Total</th>
+              <tr className={isThermal ? 'border-b border-black text-left' : 'bg-blue-800 text-left text-white'}>
+                <th className={isThermal ? 'py-1' : 'px-2 py-2'}>SL / Item / Batch</th>
+                <th className={isThermal ? 'py-1 text-right' : 'px-1 py-2 text-right'}>Pack / Qty</th>
+                {!isThermal && <th className="px-1 py-2 text-right">TP</th>}
+                {!isThermal && <th className="px-1 py-2 text-right">VAT/u</th>}
+                <th className={isThermal ? 'py-1 text-right' : 'px-2 py-2 text-right'}>Total / Payable</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-dashed divide-slate-400">
@@ -273,14 +288,15 @@ export function InvoiceSlipModal({
             </div>
           </div>
 
-          <p className="mt-2 border-t border-dashed border-black pt-1.5 italic">
-            <strong>In words:</strong> {amountInWordsBdt(invoice.payablePaisa)}
+          <p className={isThermal ? 'mt-2 border-t border-dashed border-black pt-1.5 italic' : 'mt-3 border-l-4 border-emerald-600 bg-slate-50 px-3 py-2.5 text-[11px]'}>
+            <strong>In Words:</strong> {amountInWordsBdt(invoice.payablePaisa)}
           </p>
 
           {/* Signatures */}
-          <div className="mt-8 flex justify-between text-center text-[10px]">
-            <div className="w-28 border-t border-black pt-1">Receiver Signature</div>
-            <div className="w-28 border-t border-black pt-1">SMO Signature</div>
+          <div className="mt-10 grid grid-cols-3 gap-5 text-center text-[10px]">
+            <div className="border-t border-slate-400 pt-2">Customer's Signature &amp; Seal</div>
+            <div className="border-t border-slate-400 pt-2">Prepared by</div>
+            <div className="border-t border-slate-400 pt-2">Authorised Signature</div>
           </div>
 
           {invoice.returnPolicy && (
