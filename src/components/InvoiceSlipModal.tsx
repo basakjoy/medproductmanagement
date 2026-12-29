@@ -49,6 +49,10 @@ export function InvoiceSlipModal({
 
   if (invoiceId === null || !invoice) return null;
 
+  function handlePrint() {
+    window.print();
+  }
+
   async function handleSharePdf() {
     if (!invoice) return;
     setBusy(true);
@@ -69,6 +73,11 @@ export function InvoiceSlipModal({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 print:static print:bg-white">
+      <style media="print">{
+        isThermal
+          ? '@page { size: 80mm auto; margin: 2mm; }'
+          : '@page { size: A4 portrait; margin: 8mm; }'
+      }</style>
       {/* Toolbar (hidden while printing) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
         <div className="flex rounded-xl bg-slate-100 p-1">
@@ -95,7 +104,7 @@ export function InvoiceSlipModal({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white active:bg-teal-800"
           >
             <Printer className="h-4 w-4" />
@@ -131,12 +140,25 @@ export function InvoiceSlipModal({
       {/* Scrollable Slip Preview */}
       <div className="flex-1 overflow-y-auto p-4 print:overflow-visible print:p-0">
         <article
-          className={`invoice-slip mx-auto bg-white text-black shadow-md print:shadow-none ${
+          className={`invoice-slip relative mx-auto overflow-hidden bg-white text-black shadow-md print:shadow-none ${
             isThermal
               ? 'slip-80mm w-full max-w-[302px] p-3 text-[11px] leading-snug'
               : 'slip-a4 w-full max-w-[760px] p-6 text-sm leading-normal'
           }`}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center p-6"
+          >
+            <img
+              src="/waterMarkofInteragro.jpeg"
+              alt=""
+              className={`object-contain opacity-[0.07] ${
+                isThermal ? 'h-48 w-48' : 'h-80 w-80'
+              }`}
+            />
+          </div>
+          <div className="relative z-10">
           {/* Company Header */}
           <div className={isThermal ? 'border-b border-dashed border-black pb-2 text-center' : 'flex items-center border-b-2 border-blue-700 pb-3'}>
             {!isThermal && (
@@ -295,8 +317,19 @@ export function InvoiceSlipModal({
           {/* Signatures */}
           <div className="mt-10 grid grid-cols-3 gap-5 text-center text-[10px]">
             <div className="border-t border-slate-400 pt-2">Customer's Signature &amp; Seal</div>
-            <div className="border-t border-slate-400 pt-2">Prepared by</div>
-            <div className="border-t border-slate-400 pt-2">Authorised Signature</div>
+            <div className="relative flex flex-col items-center">
+              <img
+                src="/interAgroLtd-removebg.png"
+                alt="Inter Agro authorised seal"
+                className={`absolute object-contain ${
+                  isThermal
+                    ? '-top-16 h-16 w-16'
+                    : '-top-24 h-28 w-28'
+                }`}
+              />
+              <div className="mt-10 w-full border-t border-slate-400 pt-2">Authorised Signature</div>
+            </div>
+            <div className="border-t border-slate-400 pt-2">SMO Signature</div>
           </div>
 
           {invoice.returnPolicy && (
@@ -304,6 +337,7 @@ export function InvoiceSlipModal({
               {invoice.returnPolicy}
             </p>
           )}
+          </div>
         </article>
       </div>
     </div>

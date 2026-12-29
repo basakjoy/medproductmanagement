@@ -14,10 +14,13 @@
 }
 
 @media print {
+  html,
   body {
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .no-print,
@@ -25,19 +28,34 @@
     display: none !important;
   }
 
+  body * {
+    visibility: hidden;
+  }
+
+  .invoice-slip,
+  .invoice-slip * {
+    visibility: visible;
+  }
+
+  .invoice-slip {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
   .invoice-slip.slip-80mm {
-    width: 78mm !important;
-    max-width: 78mm !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
     margin: 0 !important;
     padding: 2mm !important;
-    box-shadow: none !important;
   }
 
   .invoice-slip.slip-a4 {
     width: 100% !important;
-    max-width: 190mm !important;
+    max-width: 194mm !important;
     margin: 0 auto !important;
-    padding: 8mm !important;
-    box-shadow: none !important;
+    padding: 6mm !important;
   }
 }
