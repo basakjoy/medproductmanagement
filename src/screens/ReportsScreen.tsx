@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Calendar, Store, Pill, Package, AlertTriangle } from 'lucide-react';
+import { Calendar, Download, Store, Pill, Package, AlertTriangle } from 'lucide-react';
 import { db } from '../db/database';
 import type { AppSettings } from '../db/types';
 import { formatBdt } from '../lib/money';
 import { getTodayIsoDate, isBatchExpired } from '../lib/invoiceCalc';
+import { createWeeklyReportCsv, getIsoWeekRange } from '../lib/weeklyReport';
 
-type ReportTab = 'daily' | 'monthly' | 'shop' | 'medicine' | 'stock';
+type ReportTab = 'daily' | 'weekly' | 'monthly' | 'shop' | 'medicine' | 'stock';
 
 interface ReportsScreenProps {
   settings: AppSettings;
@@ -23,6 +24,7 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
   const [tab, setTab] = useState<ReportTab>('daily');
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
+  const [weeklyDownloadStatus, setWeeklyDownloadStatus] = useState('');
 
   const invoices = useLiveQuery(() => db.invoices.toArray(), []) ?? [];
   const invoiceItems = useLiveQuery(() => db.invoiceItems.toArray(), []) ?? [];
@@ -49,6 +51,71 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
       .reduce((s, p) => s + p.amountPaisa, 0);
     return { dayInvoices, salesPaisa, discountPaisa, collectedPaisa };
   }, [activeInvoices, payments, selectedDate]);
+
+  const weeklySummary = useMemo(() => {
+    const { startDate, endDate } = getIsoWeekRange(selectedDate);
+    const weekInvoices = activeInvoices.filter((inv) => {
+      const date = inv.createdAt.slice(0, 10);
+      return date >= startDate && date <= endDate;
+    });
+    const weekPayments = payments.filter((payment) => {
+      const date = payment.paidAt.slice(0, 10);
+      return !payment.isReversed && date >= startDate && date <= endDate;
+    });
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const dayDate = new Date(`${startDate}T00:00:00.000Z`);
+      dayDate.setUTCDate(dayDate.getUTCDate() + index);
+      const date = dayDate.toISOString().slice(0, 10);
+      const dayInvoices = weekInvoices.filter((inv) => inv.createdAt.slice(0, 10) === date);
+      const dayPayments = weekPayments.filter((payment) => payment.paidAt.slice(0, 10) === date);
+      return {
+        date,
+        invoiceCount: dayInvoices.length,
+        salesPaisa: dayInvoices.reduce((sum, inv) => sum + inv.payablePaisa, 0),
+        discountPaisa: dayInvoices.reduce((sum, inv) => sum + inv.discountPaisa, 0),
+        collectedPaisa: dayPayments.reduce((sum, payment) => sum + payment.amountPaisa, 0),
+      };
+    });
+
+    return {
+      startDate,
+      endDate,
+      invoiceCount: weekInvoices.length,
+      salesPaisa: weekInvoices.reduce((sum, inv) => sum + inv.payablePaisa, 0),
+      discountPaisa: weekInvoices.reduce((sum, inv) => sum + inv.discountPaisa, 0),
+      collectedPaisa: weekPayments.reduce((sum, payment) => sum + payment.amountPaisa, 0),
+      days,
+      invoices: weekInvoices.map((inv) => ({
+        date: inv.createdAt.slice(0, 10),
+        invoiceNo: inv.invoiceNo,
+        shopCode: inv.shopCode,
+        shopName: inv.shopName,
+        payablePaisa: inv.payablePaisa,
+        discountPaisa: inv.discountPaisa,
+        totalDuePaisa: inv.totalDuePaisa,
+      })),
+    };
+  }, [activeInvoices, payments, selectedDate]);
+
+  const downloadWeeklyReport = () => {
+    const csv = createWeeklyReportCsv({
+      ...weeklySummary,
+      companyName: settings.companyName,
+      depotName: settings.depotName,
+      generatedAt: new Date().toLocaleString('en-GB'),
+    });
+    const url = URL.createObjectURL(
+      new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `weekly-report-${weeklySummary.startDate}-to-${weeklySummary.endDate}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setWeeklyDownloadStatus('Weekly report download started.');
+  };
 
   const monthlySummary = useMemo(() => {
     const monthInvoices = activeInvoices.filter(
@@ -152,6 +219,7 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
 
   const tabs: Array<{ id: ReportTab; label: string }> = [
     { id: 'daily', label: 'Daily' },
+    { id: 'weekly', label: 'Weekly' },
     { id: 'monthly', label: 'Monthly' },
     { id: 'shop', label: 'By Shop' },
     { id: 'medicine', label: 'By Medicine' },
@@ -228,6 +296,92 @@ export function ReportsScreen({ settings }: ReportsScreenProps) {
                 ))}
               </div>
             )}
+          </section>
+        </div>
+      )}
+
+      {tab === 'weekly' && (
+        <div className="space-y-3">
+          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+            <Calendar className="h-4 w-4 shrink-0 text-teal-700" />
+            <span className="shrink-0 text-slate-600">Choose a date in the week</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => {
+                setSelectedDate(e.target.value);
+                setWeeklyDownloadStatus('');
+              }}
+              className="w-full bg-transparent focus:outline-none"
+            />
+          </label>
+
+          <section className="rounded-2xl border border-teal-100 bg-teal-50 p-4">
+            <div className="text-sm font-bold text-slate-900">Weekly Report</div>
+            <div className="mt-1 text-xs text-slate-600">
+              {weeklySummary.startDate} to {weeklySummary.endDate}
+            </div>
+            <button
+              type="button"
+              onClick={downloadWeeklyReport}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white active:bg-teal-800"
+            >
+              <Download className="h-4 w-4" />
+              Download weekly report (CSV)
+            </button>
+            {weeklyDownloadStatus && (
+              <p className="mt-2 text-center text-xs text-teal-800" role="status" aria-live="polite">
+                {weeklyDownloadStatus}
+              </p>
+            )}
+          </section>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-xs text-slate-500">Sales ({weeklySummary.invoiceCount} invoices)</div>
+              <div className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                {formatBdt(weeklySummary.salesPaisa, { decimals: false })}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-xs text-slate-500">Collections</div>
+              <div className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
+                {formatBdt(weeklySummary.collectedPaisa, { decimals: false })}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-xs text-slate-500">Discounts</div>
+              <div className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                {formatBdt(weeklySummary.discountPaisa, { decimals: false })}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="text-xs text-slate-500">Invoices</div>
+              <div className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                {weeklySummary.invoiceCount}
+              </div>
+            </div>
+          </div>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h2 className="mb-2 text-sm font-bold text-slate-900">Daily Breakdown</h2>
+            <div className="divide-y divide-slate-100">
+              {weeklySummary.days.map((day) => (
+                <div key={day.date} className="flex items-center justify-between gap-3 py-2 text-xs">
+                  <div className="font-medium text-slate-700">
+                    {day.date} · {day.invoiceCount} {day.invoiceCount === 1 ? 'invoice' : 'invoices'}
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-teal-800 tabular-nums">
+                      {formatBdt(day.salesPaisa, { decimals: false })}
+                    </div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      Collected: {formatBdt(day.collectedPaisa, { decimals: false })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         </div>
       )}
